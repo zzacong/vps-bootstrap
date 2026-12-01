@@ -193,8 +193,6 @@ FORMULAS=(
   uv
   bun
   btop
-  chafa
-  glow
   fastfetch
   ffmpeg
   oha
@@ -219,7 +217,7 @@ brew install "${FORMULAS[@]}"
 # both the file manager and `ya`, its plugin CLI.
 echo "### Verifying installed commands ###"
 MISSING=""
-for cmd in nvim bat rg fd yazi ya yadm git gh delta jq uv bun btop chafa glow fastfetch ffmpeg oha pnpm fnm fish starship zoxide zig go just just-lsp magick resvg; do
+for cmd in nvim bat rg fd yazi ya yadm git gh delta jq uv bun btop fastfetch ffmpeg oha pnpm fnm fish starship zoxide zig go just just-lsp magick resvg; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "    Missing command: $cmd" >&2
     MISSING="$MISSING $cmd"
@@ -235,10 +233,13 @@ fi
 # keycastr is an app, so neither asks for a password. blackhole-2ch
 # installs a system pkg and installs near the end instead, so a
 # declined password does not abort the steps that matter.
+# 1password-cli is a cask that ships a command (`op`); it lands
+# before section 8, which wires up the 1Password SSH agent.
 CASKS=(
   font-caskaydia-cove-nerd-font
   font-geist-mono-nerd-font
   keycastr
+  1password-cli
 )
 echo "### Installing brew casks: ${CASKS[*]} ###"
 brew install --cask "${CASKS[@]}"
