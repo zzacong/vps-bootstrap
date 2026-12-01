@@ -129,11 +129,12 @@ The Mac flow is **zsh, not bash**. A fresh Mac's `/bin/zsh` is always a recent 5
 7. **uv tools:** `yt-dlp`, in its own venv. `uv` is already on PATH from the brew batch, and the tool links into `~/.local/bin`.
 8. **1Password SSH agent:** links `~/.config/1password/agent.sock` to the agent socket in 1Password's group container and writes `~/.ssh/config` with `IdentityAgent ~/.config/1password/agent.sock`. No key is generated on the Mac.
 9. **Dotfiles (yadm bootstrap):** backs up the shell startup files the tools wrote, pre-seeds GitHub's pinned host key, proves the agent authenticates to GitHub, then `yadm clone`s your dotfiles.
-10. **Git config:** sets `user.name`, `user.email`, delta as the pager, and `merge.conflictStyle = zdiff3`. These layer on top of the dotfiles' `.gitconfig`, so a tracked one there stays the base.
-11. **pnpm global CLIs:** `@earendil-works/pi-coding-agent @zzacong/fleet agent-browser ccusage skills vercel`. This runs after the clone so a `~/.npmrc` from the dotfiles is available to private scoped packages. pnpm 10+ blocks dependency build scripts by default, so the install passes `--allow-build` for the four that have one — `agent-browser`'s postinstall downloads its native binary, and skipping it leaves the install without one.
-12. **Neovim plugins:** runs vim-plug against the `init.vim` the clone brought in.
-13. **BlackHole virtual audio device:** `blackhole-2ch` last, since it installs a system pkg. It asks for your password, and the device needs a reboot. Keeping it at the end means a declined password cannot abort the dotfiles and tooling steps.
-14. **Extra GitHub identities (optional):** asks first. If you say yes, it runs `setup-github-hosts.sh`, which adds a `Host` alias to `~/.ssh/config` for each GitHub account you need beyond the default. It runs after the clone so the dotfiles used the default `github.com` identity.
+10. **Agent instructions:** symlinks `~/.config/opencode/AGENTS.md` and `~/.pi/agent/AGENTS.md` to the `~/.agents/AGENTS.md` the clone tracked, so opencode and pi read one shared set of rules. A link that already points there is left alone; a real file at either path is moved into a backup dir first; a missing source file skips the step instead of failing the run.
+11. **Git config:** sets `user.name`, `user.email`, delta as the pager, and `merge.conflictStyle = zdiff3`. These layer on top of the dotfiles' `.gitconfig`, so a tracked one there stays the base.
+12. **pnpm global CLIs:** `@earendil-works/pi-coding-agent @zzacong/fleet agent-browser ccusage skills vercel`. This runs after the clone so a `~/.npmrc` from the dotfiles is available to private scoped packages. pnpm 10+ blocks dependency build scripts by default, so the install passes `--allow-build` for the four that have one — `agent-browser`'s postinstall downloads its native binary, and skipping it leaves the install without one.
+13. **Neovim plugins:** runs vim-plug against the `init.vim` the clone brought in.
+14. **BlackHole virtual audio device:** `blackhole-2ch` last, since it installs a system pkg. It asks for your password, and the device needs a reboot. Keeping it at the end means a declined password cannot abort the dotfiles and tooling steps.
+15. **Extra GitHub identities (optional):** asks first. If you say yes, it runs `setup-github-hosts.sh`, which adds a `Host` alias to `~/.ssh/config` for each GitHub account you need beyond the default. It runs after the clone so the dotfiles used the default `github.com` identity.
 
 ### Adding GitHub identities
 

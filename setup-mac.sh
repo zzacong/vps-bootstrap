@@ -503,7 +503,61 @@ else
 fi
 
 # ------------------------------------------------------------
-# 9. Git config (baseline)
+# 9. Agent instructions: opencode and pi share one AGENTS.md
+# ------------------------------------------------------------
+# Both agents read a global instructions file of their own, and both
+# should say the same thing. The dotfiles (step 8) track the real file
+# at ~/.agents/AGENTS.md, so these two are symlinks into it: editing
+# that one file updates both agents. Neither link is yadm-tracked --
+# it describes this Mac, not $HOME. If the clone did not bring the
+# file, skip: neither agent is broken by a missing link, so the rest
+# of the bootstrap should still land.
+AGENTS_SOURCE="$HOME/.agents/AGENTS.md"
+AGENTS_LINKS=(
+  "$HOME/.config/opencode/AGENTS.md"
+  "$HOME/.pi/agent/AGENTS.md"
+)
+if [ ! -f "$AGENTS_SOURCE" ]; then
+  echo "    No $AGENTS_SOURCE yet; skipping agent links."
+else
+  echo "### Linking agent instructions to $AGENTS_SOURCE ###"
+  for link in "${AGENTS_LINKS[@]}"; do
+    mkdir -p "$(dirname "$link")"
+    # Already correct: nothing to do. A re-run must leave it alone.
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$AGENTS_SOURCE" ]; then
+      continue
+    fi
+    # A stale link (an old path, a different checkout) holds no data,
+    # so replace it in place.
+    if [ -L "$link" ]; then
+      rm -f "$link"
+    # A real file here is rules someone wrote before this step existed.
+    # Never delete it: move it into one backup dir per run.
+    elif [ -e "$link" ]; then
+      BOOTSTRAP_BACKUP_DIR="${BOOTSTRAP_BACKUP_DIR:-$HOME/.bootstrap-backup-$(date +%Y%m%d-%H%M%S)}"
+      mkdir -p "$BOOTSTRAP_BACKUP_DIR/$(dirname "${link#$HOME/}")"
+      mv "$link" "$BOOTSTRAP_BACKUP_DIR/${link#$HOME/}"
+      echo "    Backed up $link to $BOOTSTRAP_BACKUP_DIR"
+    fi
+    ln -s "$AGENTS_SOURCE" "$link"
+  done
+
+  # Verify rather than assume, like every other step.
+  MISSING=""
+  for link in "${AGENTS_LINKS[@]}"; do
+    if [ ! -L "$link" ] || [ "$(readlink "$link")" != "$AGENTS_SOURCE" ]; then
+      echo "    $link does not point at $AGENTS_SOURCE" >&2
+      MISSING="$MISSING $link"
+    fi
+  done
+  if [ -n "$MISSING" ]; then
+    echo "    Wrong agent links:$MISSING -- fix them, then re-run." >&2
+    exit 1
+  fi
+fi
+
+# ------------------------------------------------------------
+# 10. Git config (baseline)
 # ------------------------------------------------------------
 # Runs after the yadm clone so a .gitconfig from the dotfiles is
 # already the base and these values layer on top. `git config
@@ -539,7 +593,7 @@ if [ -n "$MISSING" ]; then
 fi
 
 # ------------------------------------------------------------
-# 10. pnpm global CLIs
+# 11. pnpm global CLIs
 # ------------------------------------------------------------
 # Runs after the yadm clone so a ~/.npmrc from the dotfiles is
 # already in place for private scoped packages. pnpm is from brew
@@ -597,7 +651,7 @@ if [ -n "$MISSING" ]; then
 fi
 
 # ------------------------------------------------------------
-# 11. Neovim plugins
+# 12. Neovim plugins
 # ------------------------------------------------------------
 # Install the plugins listed in ~/.config/nvim/init.vim. This
 # needs init.vim to exist (from the yadm clone above).
@@ -620,7 +674,7 @@ else
 fi
 
 # ------------------------------------------------------------
-# 12. BlackHole virtual audio device (a system pkg, so it asks
+# 13. BlackHole virtual audio device (a system pkg, so it asks
 #     for your password and needs a reboot)
 # ------------------------------------------------------------
 # Kept out of the cask batch in step 2 on purpose: a pkg install
@@ -636,7 +690,7 @@ fi
 
 echo ""
 # ------------------------------------------------------------
-# 13. Optional: extra GitHub SSH identities
+# 14. Optional: extra GitHub SSH identities
 # ------------------------------------------------------------
 # Runs after the dotfiles clone, so the clone already used the
 # current github.com identity. The wizard only adds ~/.ssh/config
