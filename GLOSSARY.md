@@ -36,6 +36,8 @@ Use these terms in scripts, comments, and docs, and avoid the synonyms noted wit
 
 **Squid rules file**: `/etc/squid/conf.d/20-vps-bootstrap.conf`. Two rules: `acl tailnet src 100.64.0.0/10` and `http_access allow tailnet`. Squid's own `squid.conf` is a packaged conffile and is never edited, so `apt upgrade` never asks about it.
 
+**Rex server**: the personal server `rex server install` sets up as this account's `rex.socket` systemd user unit, with lingering so it starts at boot. Don't call it the shared server or the login server, the two multi-user units the package ships and this flow leaves disabled.
+
 **Tailnet**: the private Tailscale network this box joins, addressed out of `100.64.0.0/10`. It is the only thing the Squid rules file lets through, and the intended way in once port 22 is closed. Don't call it a "VPN" or a "Tailscale network".
 
 **Tailscale hand-off**: the `sudo tailscale up` the scripts print after installing Tailscale, and never run. The node is installed but logged out until you do it, which is why the proxy denies everyone in the meantime.

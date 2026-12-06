@@ -6,7 +6,8 @@
 #   bash setup-user.sh
 #
 # Installs packages (via sudo), Tailscale, fish, nvim, Node via
-# fnm, dotfiles, and optionally the firewall and a Squid proxy.
+# fnm, Rex and its personal server, dotfiles, and optionally the
+# firewall and a Squid proxy.
 # sshd hardening is the last mandatory step so your host
 # machine's SSH key is confirmed working before password auth
 # is disabled.
@@ -725,9 +726,36 @@ EOF
   echo "    Port: 3128, tailnet only (http://${TAILSCALE_IP:-<tailnet-ip>}:3128)"
 fi
 
+# ------------------------------------------------------------
+# 9. Rex server (personal, starts at boot)
+# ------------------------------------------------------------
+# Rex is a terminal multiplexer: sessions run in a server on this
+# box, and a client attaches over SSH. Ubuntu packages no rex, so
+# its installer adds the project's own apt repo -- keyring,
+# sources file, and a pin that keeps Ubuntu's unrelated (R)?ex
+# package from winning -- then installs the package with sudo.
+# Skipped when the binary is already there, the same as Tailscale,
+# so a re-run does not upgrade it behind your back.
+echo "### Installing Rex ###"
+if ! command -v rex >/dev/null 2>&1; then
+  curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh
+else
+  echo "    rex already installed, skipping."
+fi
+
+# The package ships the shared and login servers for a multi-user
+# box, but enables none of them. This box has one account, so it
+# gets a personal server: `rex server install` writes the
+# rex.socket systemd user unit, enables it, and turns on lingering
+# so the server starts at boot and survives logout. No sudo, safe
+# to re-run, and it listens on a Unix socket only -- remote access
+# is over sshd, so no firewall rule is needed.
+echo "### Setting up the personal Rex server (starts at boot) ###"
+rex server install
+
 echo ""
 echo "### Final environment check ###"
-for command in fish nvim fd bat fnm node npm pnpm yadm starship; do
+for command in fish nvim fd bat fnm node npm pnpm yadm starship rex; do
   if command -v "$command" >/dev/null 2>&1; then
     echo "    OK  $command"
   else
