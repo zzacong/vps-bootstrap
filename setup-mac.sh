@@ -201,6 +201,7 @@ FORMULAS=(
   fish
   starship
   zoxide
+  direnv
   zig
   go
   just
@@ -217,7 +218,7 @@ brew install "${FORMULAS[@]}"
 # both the file manager and `ya`, its plugin CLI.
 echo "### Verifying installed commands ###"
 MISSING=""
-for cmd in nvim bat rg fd yazi ya yadm git gh delta jq uv bun btop fastfetch ffmpeg oha pnpm fnm fish starship zoxide zig go just just-lsp magick resvg; do
+for cmd in nvim bat rg fd yazi ya yadm git gh delta jq uv bun btop fastfetch ffmpeg oha pnpm fnm fish starship zoxide direnv zig go just just-lsp magick resvg; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "    Missing command: $cmd" >&2
     MISSING="$MISSING $cmd"
