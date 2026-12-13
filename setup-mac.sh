@@ -229,9 +229,8 @@ if [ -n "$MISSING" ]; then
   exit 1
 fi
 
-# The two Nerd Fonts cover the terminal and nvim statusline;
-# keycastr is the keystroke overlay. Fonts install per-user and
-# keycastr is an app, so neither asks for a password. blackhole-2ch
+# The two Nerd Fonts cover the terminal and nvim statusline, and
+# install per-user, so they ask for no password. blackhole-2ch
 # installs a system pkg and installs near the end instead, so a
 # declined password does not abort the steps that matter.
 # 1password-cli is a cask that ships a command (`op`); it lands
@@ -239,7 +238,6 @@ fi
 CASKS=(
   font-caskaydia-cove-nerd-font
   font-geist-mono-nerd-font
-  keycastr
   1password-cli
 )
 echo "### Installing brew casks: ${CASKS[*]} ###"
