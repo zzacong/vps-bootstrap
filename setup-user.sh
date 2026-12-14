@@ -256,15 +256,19 @@ write_block() {
 # bash reads ~/.bash_profile instead of the skel ~/.profile for login
 # shells, and an SSH session is exactly that -- so this block turns
 # every login into fish without touching /etc/passwd. `ssh host cmd`
-# is not a login shell, so scp, rsync, and scripts stay bash. The
-# PATH line is for the fallback where fish is missing: bash skips the
-# skel ~/.profile here, and that is what normally puts ~/.local/bin
-# on PATH.
+# is not a login shell, so scp, rsync, and scripts stay bash. `-i`
+# alone does not separate a session from a one-shot: `bash -lic cmd`
+# is a login shell too, and exec'ing fish there would swallow the
+# command. So the hand-off also requires an empty
+# BASH_EXECUTION_STRING, which bash sets only for -c. The PATH line
+# is for the fallback where fish is missing: bash skips the skel
+# ~/.profile here, and that is what normally puts ~/.local/bin on
+# PATH.
 echo "### Writing the fish hand-off into ~/.bash_profile ###"
 write_block "$HOME/.bash_profile" "# BEGIN vps-bootstrap fish hand-off" \
   '# Hand interactive logins (SSH) to fish; bash stays the login shell.' \
   'PATH="$HOME/.local/bin:$PATH"' \
-  'if [[ $- == *i* ]] && command -v fish >/dev/null 2>&1; then' \
+  'if [[ $- == *i* && -z ${BASH_EXECUTION_STRING-} ]] && command -v fish >/dev/null 2>&1; then' \
   '  exec fish' \
   'fi' \
   "# END vps-bootstrap fish hand-off"
