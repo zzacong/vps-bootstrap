@@ -102,6 +102,7 @@ echo "### Configuration (asked up front, then runs unattended) ###"
 RUN_UPGRADE=""
 SETUP_UFW=""
 INSTALL_SQUID=""
+REX_TAILSCALE_HOSTNAME=""
 
 read -rp "Run a full 'sudo apt-get upgrade'? (y/N): " RUN_UPGRADE || true
 
@@ -112,9 +113,19 @@ read -rp "Set up the UFW firewall? (y/N): " SETUP_UFW || true
 # answer to a question.
 read -rp "Also install the Squid proxy server? (y/N): " INSTALL_SQUID || true
 
+# Tailnet device name for Rex's embedded tsnet node. Pressing Enter
+# keeps Rex's own default ("rex").
+read -rp "Tailscale hostname for the Rex server [rex]: " REX_TAILSCALE_HOSTNAME || true
+REX_TAILSCALE_HOSTNAME="${REX_TAILSCALE_HOSTNAME:-rex}"
+if [[ ! "$REX_TAILSCALE_HOSTNAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+  echo "Invalid Rex Tailscale hostname: $REX_TAILSCALE_HOSTNAME (lowercase letters, digits, and '-' only; max 63 chars; must start and end alphanumeric)" >&2
+  exit 1
+fi
+
 echo "    upgrade: ${RUN_UPGRADE:-n}"
 echo "    ufw: ${SETUP_UFW:-n}"
 echo "    squid: ${INSTALL_SQUID:-n}"
+echo "    rex tailscale hostname: $REX_TAILSCALE_HOSTNAME"
 
 # ------------------------------------------------------------
 # 1. System packages (via sudo)
@@ -751,11 +762,43 @@ fi
 # box, but enables none of them. This box has one account, so it
 # gets a personal server: `rex server install` writes the
 # rex.socket systemd user unit, enables it, and turns on lingering
-# so the server starts at boot and survives logout. No sudo, safe
-# to re-run, and it listens on a Unix socket only -- remote access
-# is over sshd, so no firewall rule is needed.
+# so the server starts at boot and survives logout. On Linux it
+# rejects server flags after `--`, so the tailnet options go in a
+# systemd drop-in that clears and replaces ExecStart. That persists
+# the embedded Tailscale node and its hostname across restarts,
+# unlike a runtime `rex server tailscale on`. No sudo and safe to
+# re-run.
 echo "### Setting up the personal Rex server (starts at boot) ###"
 rex server install
+
+REX_BIN="$(command -v rex)"
+REX_DROPIN_DIR="$HOME/.config/systemd/user/rex.service.d"
+REX_DROPIN="$REX_DROPIN_DIR/10-tailscale.conf"
+mkdir -p "$REX_DROPIN_DIR"
+REX_DROPIN_TMP="$(mktemp)"
+CLEANUP_FILES+=("$REX_DROPIN_TMP")
+cat > "$REX_DROPIN_TMP" <<EOF
+# Written by vps-bootstrap (setup-user.sh); replaces rex.service's ExecStart.
+[Service]
+ExecStart=
+ExecStart=$REX_BIN server run --log-format text --tailscale --tailscale-hostname $REX_TAILSCALE_HOSTNAME
+EOF
+REX_DROPIN_CHANGED=0
+if [ ! -f "$REX_DROPIN" ] || ! cmp -s "$REX_DROPIN_TMP" "$REX_DROPIN"; then
+  if [ -f "$REX_DROPIN" ]; then
+    cp "$REX_DROPIN" "$REX_DROPIN.bak.$(date +%s)"
+  fi
+  install -m 0644 "$REX_DROPIN_TMP" "$REX_DROPIN"
+  REX_DROPIN_CHANGED=1
+  echo "    Wrote $REX_DROPIN."
+else
+  echo "    $REX_DROPIN already up to date."
+fi
+systemctl --user daemon-reload
+if [ "$REX_DROPIN_CHANGED" -eq 1 ] && systemctl --user is-active --quiet rex.service; then
+  echo "    Restarting rex.service to apply the updated drop-in."
+  systemctl --user restart rex.service
+fi
 
 echo ""
 echo "### Final environment check ###"
@@ -803,6 +846,11 @@ if [[ "${SETUP_UFW,,}" =~ ^y(es)?$ ]]; then
   echo "  ssh $CURRENT_USER@${TAILSCALE_IP:-<tailnet-ip>} true"
   echo "  sudo ufw delete allow ssh"
 fi
+
+echo ""
+echo "### Rex over Tailscale (run after 'sudo tailscale up') ###"
+echo "  rex server status"
+echo "  rex server tailscale on --hostname $REX_TAILSCALE_HOSTNAME"
 
 echo ""
 echo "### Step 3 done. Log out and back in to start using fish (bash stays the login shell). ###"
